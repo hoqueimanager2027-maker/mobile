@@ -387,7 +387,7 @@
       rail.appendChild(b);
     });
     const head = document.createElement("div"); head.id = "hmHead";
-    head.innerHTML = '<button type="button" id="hmMenu" aria-label="Menu">☰</button><button type="button" id="hmBuscar" aria-label="Pesquisar">🔎</button><button type="button" id="hmBack" class="hidden">←</button><b id="hmTitle"></b><span id="hmData"></span><button type="button" id="hmGo"></button>';
+    head.innerHTML = '<button type="button" id="hmMenu" aria-label="Menu">☰</button><button type="button" id="hmBack" class="hidden">←</button><b id="hmTitle"></b><span id="hmData"></span><button type="button" id="hmGo"></button>';
     const seg = document.createElement("div"); seg.id = "hmSeg";
     main.insertBefore(seg, main.firstChild); main.insertBefore(head, main.firstChild); main.insertBefore(rail, main.firstChild);
     $("hmMenu").addEventListener("click", () => { const t = $("cm3NavToggle"); if(t) t.click(); });
@@ -545,7 +545,6 @@
     const dt = $("hmData"); if(dt) dt.textContent = dataCurta((q("#hubDateVal") || {}).textContent);
     const bk = $("backViewBtn"), hb = $("hmBack");
     if(hb) hb.classList.toggle("hidden", !bk || bk.classList.contains("hidden") || (!!MAPA_TAB[v] && !(v === "ficha" || v === "jogador")));
-    document.documentElement.dataset.hmView = v;
     document.documentElement.dataset.hmTab = t.id;
     document.documentElement.dataset.hmSeg = String(i);
   }
@@ -569,7 +568,7 @@
   // 9. Dieta de texto (Modo simples): ninguém quer ler parágrafos no telemóvel. Textos explicativos longos ficam
   //    em 2 linhas; toca-se neles para abrir. Não mexe em tabelas, botões, e-mails nem janelas de decisão.
   const LONGO = 80;
-  const EXCLUI = ".pm-retro-titlebar,table,button,a,label,select,option,input,textarea,.modal-overlay,.overlay,#viewNoticias .email-reading,#viewNoticias .email-reading *,.hm-p-card,.hm-h-row,.tp-row,.ps-opt";
+  const EXCLUI = "table,button,a,label,select,option,input,textarea,.modal-overlay,.overlay,#viewNoticias .email-reading,#viewNoticias .email-reading *,.hm-p-card,.hm-h-row,.tp-row,.ps-opt";
   function dieta(){
     if(!document.documentElement.classList.contains("hm-lite")) return;
     const v = q(".hm-main > .hub-view:not(.hidden)"); if(!v) return;
@@ -664,55 +663,5 @@
     }
     botao(); document.addEventListener("DOMContentLoaded", botao);
     new MutationObserver(botao).observe(document.documentElement, { childList:true, subtree:true });
-  })();
-  // ---- 13. Textos da versão móbile: objetivos impostos pela Direção; sem frase extra na pausa ----
-  (function(){
-    const RE_PAUSA = /\s*\(aproveita para ajustar a equipa\)/;
-    function pausa(){
-      const b = $("pauseBtn"); if(!b) return;
-      const t = b.textContent || "";
-      if(RE_PAUSA.test(t)) b.textContent = t.replace(RE_PAUSA, "");
-    }
-    const ANTES = "O objetivo principal pode ser negociado uma vez por época no separador Direção; a avaliação";
-    const DEPOIS = "Os objetivos são definidos pela Direção; a avaliação";
-    function mail(){
-      const v = $("viewNoticias");
-      if(v){ const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT);
-        let n; while((n = w.nextNode())){ if(n.nodeValue.indexOf(ANTES) >= 0) n.nodeValue = n.nodeValue.replace(ANTES, DEPOIS); } }
-      const d = $("viewDirecao");
-      if(d){ const w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
-        let n; while((n = w.nextNode())){ if(n.nodeValue.indexOf("Objetivos da direção — Época") >= 0) n.nodeValue = n.nodeValue.replace("Objetivos da direção — Época", "Objetivos impostos pela Direção — Época"); } }
-    }
-    let t = 0;
-    const agendar = () => { clearTimeout(t); t = setTimeout(() => { pausa(); mail(); }, 30); };
-    new MutationObserver(agendar).observe(document.documentElement, { childList:true, subtree:true, characterData:true });
-    pausa(); mail();
-  })();
-  // ---- 14. Pesquisa à mão (🔎 no cabeçalho): a caixa de pesquisa da gaveta passa para uma camada própria ----
-  (function(){
-    function camada(){
-      let c = $("hmBusca"); if(c) return c;
-      const wrap = $("globalSearchWrap"); if(!wrap) return null;
-      c = document.createElement("div"); c.id = "hmBusca";
-      const x = document.createElement("button"); x.type = "button"; x.id = "hmBuscaX"; x.textContent = "✕"; x.setAttribute("aria-label", "Fechar pesquisa");
-      c.appendChild(wrap); c.appendChild(x); document.body.appendChild(c);
-      x.addEventListener("click", fechar);
-      c.addEventListener("pointerdown", e => { if(e.target === c) fechar(); });
-      const res = $("globalSearchResults");
-      if(res) res.addEventListener("click", () => setTimeout(fechar, 60));
-      return c;
-    }
-    function abrir(){
-      document.body.classList.remove("cm3-nav-open");
-      const c = camada(); if(!c) return;
-      document.body.classList.add("hm-busca-on");
-      const i = $("globalSearchInput"); if(i){ i.value = ""; i.dispatchEvent(new Event("input", { bubbles:true })); i.focus(); }
-    }
-    function fechar(){
-      document.body.classList.remove("hm-busca-on");
-      const i = $("globalSearchInput"); if(i){ i.blur(); i.value = ""; i.dispatchEvent(new Event("input", { bubbles:true })); }
-    }
-    document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#hmBuscar"); if(b){ e.preventDefault(); abrir(); } });
-    document.addEventListener("keydown", e => { if(e.key === "Escape" && document.body.classList.contains("hm-busca-on")) fechar(); });
   })();
 })();
