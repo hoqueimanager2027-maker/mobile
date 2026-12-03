@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy3.outputs.page_url || steps.deploy2.outputs.page_url || steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +35,28 @@ jobs:
         with:
           path: site
 
+      # O GitHub tem um erro intermitente (Nov 2026): o deploy diz que não encontra o artefacto
+      # "github-pages" logo a seguir ao upload. Repetir só o deploy resolve; NÃO repetir o upload.
       - name: Publicar
         id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Esperar antes de tentar de novo
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 10
+
+      - name: Publicar (tentativa 2)
+        id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Esperar antes de tentar de novo
+        if: steps.deploy2.outcome == 'failure'
+        run: sleep 40
+
+      - name: Publicar (tentativa 3)
+        id: deploy3
+        if: steps.deploy2.outcome == 'failure'
         uses: actions/deploy-pages@v4
